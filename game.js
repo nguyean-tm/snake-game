@@ -30,9 +30,9 @@
   const COLOR = {
     bg:         '#161b22',
     grid:       '#1c2128',
-    snakeHead:  '#56d364',
-    snakeBody:  '#3fb950',
-    snakeBorder:'#2ea043',
+    snakeHead:  '#58a6ff',
+    snakeBody:  '#388bfd',
+    snakeBorder:'#1f6feb',
     food:       '#f78166',
     foodGlow:   '#f7816688',
     text:       '#e6edf3',
