@@ -1,27 +1,38 @@
-# 🐍 Snake
+# 🐍 Snake Game
 
-A classic Snake game that runs directly in the browser — no build step, no dependencies.
-
-## Play
-
-Just open **`index.html`** in any modern browser.
-
-## Controls
-
-| Action | Keys |
-|--------|------|
-| Move   | Arrow keys or WASD |
-| Pause  | P |
+A classic Snake game built with vanilla HTML, CSS, and JavaScript — no frameworks, no dependencies.
 
 ## Features
 
-- 20 × 20 grid on a 400 × 400 canvas
-- Score multiplied by current level (10 pts × level per food)
-- Level increases every 5 food eaten (max level 10)
-- Snake speeds up with each level
-- High score persisted in `localStorage`
-- Animated head with directional eyes and glowing food
+| Feature | Detail |
+|---|---|
+| Smooth controls | Arrow keys **or** WASD |
+| Pause | Press **P** |
+| Levelling | Speed increases every 5 foods eaten |
+| Score & High Score | Tracked in-session; persists across rounds |
+| Animated snake | Eyes that follow direction, fading body gradient |
+| Dark neon theme | Canvas-rendered with glow effects |
 
-## Stack
+## How to play
 
-Vanilla HTML / CSS / Canvas — intentionally zero dependencies.
+1. Open `index.html` in any modern browser — nothing to install.
+2. Click **Start Game** and use the arrow keys or WASD to steer.
+3. Eat the red food to grow and score. Don't hit the walls or yourself!
+
+## Project structure
+
+```
+├── index.html   — markup & overlay
+├── style.css    — dark neon theme
+└── game.js      — all game logic (single IIFE, ~260 lines)
+```
+
+## Local dev
+
+Any static file server works:
+
+```bash
+npx serve .
+# or
+python3 -m http.server
+```
