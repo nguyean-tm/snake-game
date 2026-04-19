@@ -1,12 +1,22 @@
 /**
- * Snake – vanilla JS, canvas
- *
- * Grid: 20×20 cells on a 400×400 canvas (each cell = 20 px)
- * Levels: every 5 food eaten the snake speeds up (max level 10)
+ * Snake Game
+ * Vanilla JS — no dependencies
  */
 
 (() => {
-  /* ── DOM ─────────────────────────────────────────────── */
+  'use strict';
+
+  /* ── Constants ─────────────────────────────────────────────────── */
+  const COLS        = 20;
+  const ROWS        = 20;
+  const CELL        = 20;          // px per cell
+  const BASE_SPEED  = 150;         // ms per tick at level 1
+  const SPEED_STEP  = 10;          // ms reduction per level
+  const MIN_SPEED   = 60;          // floor
+  const POINTS_PER_FOOD   = 10;
+  const FOOD_PER_LEVEL    = 5;     // food eaten before levelling up
+
+  /* ── DOM refs ───────────────────────────────────────────────────── */
   const canvas      = document.getElementById('game');
   const ctx         = canvas.getContext('2d');
   const scoreEl     = document.getElementById('score');
@@ -14,88 +24,53 @@
   const levelEl     = document.getElementById('level');
   const overlay     = document.getElementById('overlay');
   const overlayTitle = document.getElementById('overlay-title');
-  const overlaySub  = document.getElementById('overlay-sub');
+  const overlayMsg  = document.getElementById('overlay-msg');
   const startBtn    = document.getElementById('start-btn');
 
-  /* ── Constants ───────────────────────────────────────── */
-  const COLS  = 20;
-  const ROWS  = 20;
-  const CELL  = canvas.width / COLS;   // 20 px
-  const BASE_INTERVAL = 150;            // ms at level 1
-  const SPEED_STEP    = 12;             // ms shaved per level
-  const FOOD_PER_LEVEL = 5;
-  const MAX_LEVEL      = 10;
+  /* ── State ──────────────────────────────────────────────────────── */
+  let snake, dir, nextDir, food, score, level, foodEaten;
+  let highScore = 0;
+  let tickTimer  = null;
+  let paused     = false;
+  let running    = false;
 
-  /* ── Palette ─────────────────────────────────────────── */
-  const COLOR = {
-    bg:         '#161b22',
-    grid:       '#1c2128',
-    snakeHead:  '#56d364',
-    snakeBody:  '#3fb950',
-    snakeBorder:'#2ea043',
-    food:       '#f78166',
-    foodGlow:   '#f7816688',
-    text:       '#e6edf3',
-  };
+  /* ── Helpers ────────────────────────────────────────────────────── */
+  const rand = (n) => Math.floor(Math.random() * n);
 
-  /* ── State ───────────────────────────────────────────── */
-  let snake, dir, nextDir, food, score, highScore, level, foodEaten;
-  let running = false, paused = false;
-  let loopId  = null;
-  let lastTime = 0, elapsed = 0;
+  function cellEq(a, b) { return a.x === b.x && a.y === b.y; }
 
-  highScore = Number(localStorage.getItem('snakeHighScore') || 0);
-  highScoreEl.textContent = highScore;
+  function spawnFood() {
+    let pos;
+    do {
+      pos = { x: rand(COLS), y: rand(ROWS) };
+    } while (snake.some(s => cellEq(s, pos)));
+    return pos;
+  }
 
-  /* ── Init ────────────────────────────────────────────── */
-  function init() {
-    snake     = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+  function currentSpeed() {
+    return Math.max(MIN_SPEED, BASE_SPEED - (level - 1) * SPEED_STEP);
+  }
+
+  /* ── Init / Reset ───────────────────────────────────────────────── */
+  function initGame() {
+    const midX = Math.floor(COLS / 2);
+    const midY = Math.floor(ROWS / 2);
+    snake     = [{ x: midX, y: midY }, { x: midX - 1, y: midY }, { x: midX - 2, y: midY }];
     dir       = { x: 1, y: 0 };
     nextDir   = { x: 1, y: 0 };
     score     = 0;
     level     = 1;
     foodEaten = 0;
-    scoreEl.textContent = 0;
-    levelEl.textContent = 1;
-    spawnFood();
+    food      = spawnFood();
+    paused    = false;
+    running   = true;
+    updateHUD();
   }
 
-  /* ── Food ────────────────────────────────────────────── */
-  function spawnFood() {
-    let pos;
-    do {
-      pos = {
-        x: Math.floor(Math.random() * COLS),
-        y: Math.floor(Math.random() * ROWS),
-      };
-    } while (snake.some(s => s.x === pos.x && s.y === pos.y));
-    food = pos;
-  }
-
-  /* ── Game loop (timestamp-based, avoids setInterval drift) */
-  function loop(ts) {
-    if (!running) return;
-    if (paused)  { loopId = requestAnimationFrame(loop); return; }
-
-    elapsed += ts - (lastTime || ts);
-    lastTime = ts;
-
-    const interval = Math.max(
-      BASE_INTERVAL - (level - 1) * SPEED_STEP,
-      BASE_INTERVAL - (MAX_LEVEL - 1) * SPEED_STEP
-    );
-
-    if (elapsed >= interval) {
-      elapsed = 0;
-      tick();
-    }
-
-    draw();
-    loopId = requestAnimationFrame(loop);
-  }
-
-  /* ── Tick ────────────────────────────────────────────── */
+  /* ── Game loop ──────────────────────────────────────────────────── */
   function tick() {
+    if (paused || !running) return;
+
     dir = { ...nextDir };
 
     const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
@@ -105,170 +80,240 @@
       return gameOver();
     }
     // Self collision
-    if (snake.some(s => s.x === head.x && s.y === head.y)) {
+    if (snake.some(s => cellEq(s, head))) {
       return gameOver();
     }
 
     snake.unshift(head);
 
-    if (head.x === food.x && head.y === food.y) {
-      // Eat
-      foodEaten++;
-      score += level * 10;
-      scoreEl.textContent = score;
-
-      if (score > highScore) {
-        highScore = score;
-        highScoreEl.textContent = highScore;
-        localStorage.setItem('snakeHighScore', highScore);
+    if (cellEq(head, food)) {
+      score     += POINTS_PER_FOOD * level;
+      foodEaten += 1;
+      if (foodEaten >= FOOD_PER_LEVEL) {
+        level     += 1;
+        foodEaten  = 0;
+        reschedule();
       }
-
-      if (foodEaten % FOOD_PER_LEVEL === 0 && level < MAX_LEVEL) {
-        level++;
-        levelEl.textContent = level;
-      }
-
-      spawnFood();
+      food = spawnFood();
     } else {
       snake.pop();
     }
+
+    if (score > highScore) highScore = score;
+    updateHUD();
+    draw();
   }
 
-  /* ── Draw ────────────────────────────────────────────── */
+  function reschedule() {
+    clearInterval(tickTimer);
+    tickTimer = setInterval(tick, currentSpeed());
+  }
+
+  function startLoop() {
+    clearInterval(tickTimer);
+    tickTimer = setInterval(tick, currentSpeed());
+  }
+
+  function stopLoop() {
+    clearInterval(tickTimer);
+    tickTimer = null;
+  }
+
+  /* ── Drawing ────────────────────────────────────────────────────── */
   function draw() {
-    // Background
-    ctx.fillStyle = COLOR.bg;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawGrid();
+    drawFood();
+    drawSnake();
+  }
 
-    // Grid
-    ctx.strokeStyle = COLOR.grid;
+  function drawGrid() {
+    ctx.strokeStyle = '#1a1a1a';
     ctx.lineWidth   = 0.5;
-    for (let c = 0; c <= COLS; c++) {
+    for (let x = 0; x <= COLS; x++) {
       ctx.beginPath();
-      ctx.moveTo(c * CELL, 0);
-      ctx.lineTo(c * CELL, canvas.height);
+      ctx.moveTo(x * CELL, 0);
+      ctx.lineTo(x * CELL, ROWS * CELL);
       ctx.stroke();
     }
-    for (let r = 0; r <= ROWS; r++) {
+    for (let y = 0; y <= ROWS; y++) {
       ctx.beginPath();
-      ctx.moveTo(0, r * CELL);
-      ctx.lineTo(canvas.width, r * CELL);
+      ctx.moveTo(0, y * CELL);
+      ctx.lineTo(COLS * CELL, y * CELL);
       ctx.stroke();
     }
+  }
 
-    // Food (with glow)
+  function drawFood() {
+    const x = food.x * CELL;
+    const y = food.y * CELL;
+    const r = CELL / 2 - 2;
     ctx.save();
-    ctx.shadowColor  = COLOR.foodGlow;
-    ctx.shadowBlur   = 12;
-    ctx.fillStyle    = COLOR.food;
+    ctx.fillStyle   = '#f87171';
+    ctx.shadowColor = '#f8717188';
+    ctx.shadowBlur  = 10;
     ctx.beginPath();
-    const fx = food.x * CELL + CELL / 2;
-    const fy = food.y * CELL + CELL / 2;
-    ctx.arc(fx, fy, CELL / 2 - 2, 0, Math.PI * 2);
+    ctx.arc(x + CELL / 2, y + CELL / 2, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+  }
 
-    // Snake
+  function drawSnake() {
     snake.forEach((seg, i) => {
-      const isHead = i === 0;
-      const pad    = isHead ? 1 : 2;
+      const x = seg.x * CELL + 1;
+      const y = seg.y * CELL + 1;
+      const w = CELL - 2;
 
-      ctx.fillStyle   = isHead ? COLOR.snakeHead : COLOR.snakeBody;
-      ctx.strokeStyle = COLOR.snakeBorder;
-      ctx.lineWidth   = 1;
+      if (i === 0) {
+        // Head
+        ctx.save();
+        ctx.fillStyle   = '#4ade80';
+        ctx.shadowColor = '#4ade8066';
+        ctx.shadowBlur  = 8;
+        roundRect(ctx, x, y, w, w, 5);
+        ctx.fill();
+        ctx.restore();
 
-      const r = 4;
-      const x = seg.x * CELL + pad;
-      const y = seg.y * CELL + pad;
-      const w = CELL - pad * 2;
-      const h = CELL - pad * 2;
-
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.lineTo(x + w - r, y);
-      ctx.quadraticCurveTo(x + w, y,     x + w, y + r);
-      ctx.lineTo(x + w, y + h - r);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-      ctx.lineTo(x + r, y + h);
-      ctx.quadraticCurveTo(x, y + h,     x, y + h - r);
-      ctx.lineTo(x, y + r);
-      ctx.quadraticCurveTo(x, y,         x + r, y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Eyes on head
-      if (isHead) {
-        ctx.fillStyle = COLOR.bg;
-        const eyeR   = 2.5;
-        const eyeOff = 4;
-        // Determine eye positions relative to direction
-        let e1, e2;
-        if (dir.x === 1)  { e1 = {x: fx - 4 + CELL/2 - 2, y: fy - eyeOff}; e2 = {x: fx - 4 + CELL/2 - 2, y: fy + eyeOff}; }
-        else if (dir.x === -1) { e1 = {x: fx + 4 - CELL/2 + 2, y: fy - eyeOff}; e2 = {x: fx + 4 - CELL/2 + 2, y: fy + eyeOff}; }
-        else if (dir.y === 1)  { e1 = {x: fx - eyeOff, y: fy - 4 + CELL/2 - 2}; e2 = {x: fx + eyeOff, y: fy - 4 + CELL/2 - 2}; }
-        else                   { e1 = {x: fx - eyeOff, y: fy + 4 - CELL/2 + 2}; e2 = {x: fx + eyeOff, y: fy + 4 - CELL/2 + 2}; }
-
-        const hx = seg.x * CELL + CELL / 2;
-        const hy = seg.y * CELL + CELL / 2;
-        let ex1, ey1, ex2, ey2;
-        if (dir.x === 1)  { ex1 = hx + 3; ey1 = hy - eyeOff; ex2 = hx + 3; ey2 = hy + eyeOff; }
-        else if (dir.x === -1) { ex1 = hx - 3; ey1 = hy - eyeOff; ex2 = hx - 3; ey2 = hy + eyeOff; }
-        else if (dir.y === 1)  { ex1 = hx - eyeOff; ey1 = hy + 3; ex2 = hx + eyeOff; ey2 = hy + 3; }
-        else                   { ex1 = hx - eyeOff; ey1 = hy - 3; ex2 = hx + eyeOff; ey2 = hy - 3; }
-
-        ctx.beginPath(); ctx.arc(ex1, ey1, eyeR, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(ex2, ey2, eyeR, 0, Math.PI * 2); ctx.fill();
+        // Eyes
+        drawEyes(seg);
+      } else {
+        // Body — fade toward tail
+        const ratio = 1 - (i / snake.length) * 0.45;
+        ctx.fillStyle = `rgba(34, 197, 94, ${ratio})`;
+        roundRect(ctx, x, y, w, w, 3);
+        ctx.fill();
       }
     });
   }
 
-  /* ── Game over ───────────────────────────────────────── */
+  function drawEyes(head) {
+    const cx = head.x * CELL + CELL / 2;
+    const cy = head.y * CELL + CELL / 2;
+    const eyeOffset  = 3.5;
+    const eyeRadius  = 2;
+    let e1, e2;
+
+    if (dir.x === 1)       { e1 = [cx + 3, cy - eyeOffset]; e2 = [cx + 3, cy + eyeOffset]; }
+    else if (dir.x === -1) { e1 = [cx - 3, cy - eyeOffset]; e2 = [cx - 3, cy + eyeOffset]; }
+    else if (dir.y === -1) { e1 = [cx - eyeOffset, cy - 3]; e2 = [cx + eyeOffset, cy - 3]; }
+    else                   { e1 = [cx - eyeOffset, cy + 3]; e2 = [cx + eyeOffset, cy + 3]; }
+
+    ctx.fillStyle = '#0d0d0d';
+    [e1, e2].forEach(([ex, ey]) => {
+      ctx.beginPath();
+      ctx.arc(ex, ey, eyeRadius, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  /* ── HUD ────────────────────────────────────────────────────────── */
+  function updateHUD() {
+    scoreEl.textContent     = score;
+    highScoreEl.textContent = highScore;
+    levelEl.textContent     = level;
+  }
+
+  /* ── Overlay helpers ────────────────────────────────────────────── */
+  function showOverlay(title, msg, btnLabel) {
+    overlayTitle.textContent  = title;
+    overlayMsg.innerHTML      = msg;
+    startBtn.textContent      = btnLabel;
+    overlay.classList.add('visible');
+  }
+
+  function hideOverlay() {
+    overlay.classList.remove('visible');
+  }
+
+  /* ── Game over ──────────────────────────────────────────────────── */
   function gameOver() {
     running = false;
-    cancelAnimationFrame(loopId);
-    draw();
-
-    overlayTitle.textContent = '💀 Game Over';
-    overlaySub.textContent   = `Score: ${score}  ·  High score: ${highScore}`;
-    startBtn.textContent     = 'Play Again';
-    overlay.classList.remove('hidden');
+    stopLoop();
+    draw(); // final frame
+    showOverlay(
+      'Game Over',
+      `Your score: <strong style="color:#4ade80">${score}</strong><br/>High score: <strong style="color:#4ade80">${highScore}</strong>`,
+      'Play Again'
+    );
   }
 
-  /* ── Start ───────────────────────────────────────────── */
-  function startGame() {
-    init();
-    running  = true;
-    paused   = false;
-    lastTime = 0;
-    elapsed  = 0;
-    overlay.classList.add('hidden');
-    loopId = requestAnimationFrame(loop);
-  }
+  /* ── Input ──────────────────────────────────────────────────────── */
+  const keyMap = {
+    ArrowUp:    { x:  0, y: -1 },
+    ArrowDown:  { x:  0, y:  1 },
+    ArrowLeft:  { x: -1, y:  0 },
+    ArrowRight: { x:  1, y:  0 },
+    w: { x:  0, y: -1 },
+    s: { x:  0, y:  1 },
+    a: { x: -1, y:  0 },
+    d: { x:  1, y:  0 },
+    W: { x:  0, y: -1 },
+    S: { x:  0, y:  1 },
+    A: { x: -1, y:  0 },
+    D: { x:  1, y:  0 },
+  };
 
-  /* ── Input ───────────────────────────────────────────── */
-  document.addEventListener('keydown', e => {
-    switch (e.key) {
-      case 'ArrowUp':    case 'w': case 'W':
-        if (dir.y !== 1)  nextDir = { x: 0, y: -1 }; break;
-      case 'ArrowDown':  case 's': case 'S':
-        if (dir.y !== -1) nextDir = { x: 0, y:  1 }; break;
-      case 'ArrowLeft':  case 'a': case 'A':
-        if (dir.x !== 1)  nextDir = { x: -1, y: 0 }; break;
-      case 'ArrowRight': case 'd': case 'D':
-        if (dir.x !== -1) nextDir = { x:  1, y: 0 }; break;
-      case 'p': case 'P':
-        if (running) {
-          paused = !paused;
-          if (!paused) { lastTime = 0; }
-        }
-        break;
+  document.addEventListener('keydown', (e) => {
+    // Pause
+    if (e.key === 'p' || e.key === 'P') {
+      if (!running) return;
+      paused = !paused;
+      if (paused) {
+        stopLoop();
+        showOverlay('Paused', 'Game is paused.', 'Resume');
+      } else {
+        hideOverlay();
+        startLoop();
+      }
+      return;
+    }
+
+    const newDir = keyMap[e.key];
+    if (!newDir) return;
+
+    // Prevent reversing
+    if (newDir.x !== 0 && newDir.x === -dir.x) return;
+    if (newDir.y !== 0 && newDir.y === -dir.y) return;
+
+    nextDir = newDir;
+
+    // Prevent page scroll
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
+      e.preventDefault();
     }
   });
 
-  startBtn.addEventListener('click', startGame);
+  /* ── Start button ───────────────────────────────────────────────── */
+  startBtn.addEventListener('click', () => {
+    hideOverlay();
+    if (paused) {
+      paused = false;
+      startLoop();
+    } else {
+      initGame();
+      draw();
+      startLoop();
+    }
+  });
 
-  // Draw idle state
-  init();
+  /* ── Boot ───────────────────────────────────────────────────────── */
+  // Render a static first frame so the canvas isn't blank behind the overlay
+  initGame();
+  stopLoop();
   draw();
+  showOverlay('Snake', 'Use arrow keys or WASD to move.<br/>Eat food to grow and score points!', 'Start Game');
 })();
