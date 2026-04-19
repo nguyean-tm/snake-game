@@ -1,0 +1,95 @@
+/* ─── Reset & base ─────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #0d1117;
+  color: #e6edf3;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+/* ─── Shell ─────────────────────────────────────────────── */
+.shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+h1 {
+  font-size: 2rem;
+  letter-spacing: 2px;
+  color: #3fb950;
+}
+
+/* ─── HUD ───────────────────────────────────────────────── */
+.hud {
+  display: flex;
+  gap: 28px;
+  font-size: 0.95rem;
+  color: #8b949e;
+}
+.hud strong { color: #e6edf3; }
+
+/* ─── Canvas wrapper ────────────────────────────────────── */
+.canvas-wrap {
+  position: relative;
+  border: 2px solid #3fb950;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 0 24px #3fb95055;
+}
+
+#game {
+  display: block;
+  background: #161b22;
+}
+
+/* ─── Overlay ───────────────────────────────────────────── */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: #0d111799;
+  backdrop-filter: blur(4px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  transition: opacity 0.2s;
+}
+.overlay.hidden { opacity: 0; pointer-events: none; }
+
+#overlay-title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #3fb950;
+}
+#overlay-sub {
+  font-size: 0.9rem;
+  color: #8b949e;
+}
+
+button {
+  margin-top: 8px;
+  padding: 10px 28px;
+  border: none;
+  border-radius: 6px;
+  background: #3fb950;
+  color: #0d1117;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+button:hover  { background: #56d364; }
+button:active { transform: scale(0.97); }
+
+/* ─── Hint ──────────────────────────────────────────────── */
+.hint {
+  font-size: 0.78rem;
+  color: #484f58;
+}
