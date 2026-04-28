@@ -3,29 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🐍 Snake</title>
+  <title>Snake</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="shell">
+  <div id="app">
     <h1>🐍 Snake</h1>
-
-    <div class="hud">
+    <div id="hud">
       <span>Score: <strong id="score">0</strong></span>
-      <span>High Score: <strong id="high-score">0</strong></span>
-      <span>Level: <strong id="level">1</strong></span>
+      <span>Best: <strong id="best">0</strong></span>
     </div>
-
-    <div class="canvas-wrap">
-      <canvas id="game" width="400" height="400"></canvas>
-      <div id="overlay" class="overlay">
-        <p id="overlay-title">Snake</p>
-        <p id="overlay-sub">Use arrow keys or WASD to move</p>
-        <button id="start-btn">Start Game</button>
-      </div>
-    </div>
-
-    <p class="hint">Arrow keys / WASD &nbsp;·&nbsp; P to pause</p>
+    <canvas id="canvas" width="400" height="400"></canvas>
+    <p id="msg" class="hidden">Press <kbd>Enter</kbd> to start</p>
+    <p id="over" class="hidden">Game Over &mdash; <kbd>Enter</kbd> to restart</p>
+    <p class="hint">Arrow keys or WASD to move</p>
   </div>
   <script src="game.js"></script>
 </body>

@@ -1,27 +1,22 @@
-# 🐍 Snake
+# Snake
 
-A classic Snake game that runs directly in the browser — no build step, no dependencies.
-
-## Play
-
-Just open **`index.html`** in any modern browser.
+Classic Snake in plain HTML/CSS/JS -- zero deps, runs straight from the file system or any static host.
 
 ## Controls
 
-| Action | Keys |
-|--------|------|
-| Move   | Arrow keys or WASD |
-| Pause  | P |
+| Key | Action |
+|-----|--------|
+| `Enter` | Start / Restart |
+| Arrow keys or `W A S D` | Move |
 
 ## Features
 
-- 20 × 20 grid on a 400 × 400 canvas
-- Score multiplied by current level (10 pts × level per food)
-- Level increases every 5 food eaten (max level 10)
-- Snake speeds up with each level
-- High score persisted in `localStorage`
-- Animated head with directional eyes and glowing food
+- 20 x 20 grid, smooth rounded segments
+- Pulsing food dot
+- Speed increases every 5 points
+- Persistent best score (session)
+- 180 degree reversal guard
 
-## Stack
+## Run
 
-Vanilla HTML / CSS / Canvas — intentionally zero dependencies.
+Just open `index.html` in a browser. No build step.
