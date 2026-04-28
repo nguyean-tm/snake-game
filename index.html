@@ -3,34 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Snake Game</title>
+  <title>Snake</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div id="wrapper">
+  <div id="app">
     <h1>🐍 Snake</h1>
-
     <div id="hud">
       <span>Score: <strong id="score">0</strong></span>
-      <span>High Score: <strong id="high-score">0</strong></span>
-      <span>Level: <strong id="level">1</strong></span>
+      <span>Best: <strong id="best">0</strong></span>
     </div>
-
-    <canvas id="game" width="400" height="400"></canvas>
-
-    <div id="overlay" class="visible">
-      <div id="overlay-box">
-        <h2 id="overlay-title">Snake</h2>
-        <p id="overlay-msg">Use arrow keys or WASD to move.<br/>Eat food to grow and score points!</p>
-        <button id="start-btn">Start Game</button>
-      </div>
-    </div>
+    <canvas id="canvas" width="400" height="400"></canvas>
+    <p id="msg" class="hidden">Press <kbd>Enter</kbd> to start</p>
+    <p id="over" class="hidden">Game Over &mdash; <kbd>Enter</kbd> to restart</p>
+    <p class="hint">Arrow keys or WASD to move</p>
   </div>
-
-  <div id="controls-hint">
-    <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to move &nbsp;|&nbsp; <kbd>P</kbd> to pause
-  </div>
-
   <script src="game.js"></script>
 </body>
 </html>
